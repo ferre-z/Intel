@@ -24,7 +24,7 @@ export interface Article {
 }
 export interface Cluster {
   id: string;
-  sector: string;
+  sector: string | null;
   title: string;
   rank: number;
   createdAt: number;
@@ -108,6 +108,12 @@ export function openStore(dbPath: string) {
     briefs: {
       upsert: (b: Brief) =>
         q("INSERT OR REPLACE INTO briefs VALUES (@id,@sector,@content,@windowStart,@windowEnd,@createdAt)").run(b),
+      list: (sector?: string): Brief[] => {
+        const rows = sector
+          ? q("SELECT * FROM briefs WHERE sector = ? ORDER BY createdAt DESC").all(sector)
+          : q("SELECT * FROM briefs ORDER BY createdAt DESC").all();
+        return rows as Brief[];
+      },
     },
     chat: {
       insertMessage: (m: ChatMessage) =>
