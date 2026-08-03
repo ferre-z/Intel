@@ -7,10 +7,13 @@
     "build": "tsc -p tsconfig.json",
     "start": "electron dist/main.js"
   },
-  "dependencies": { "three": "^0.170.0" },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
   "devDependencies": {
-    "@types/three": "^0.170.0",
     "@types/node": "^22.14.0",
+    "@types/three": "^0.170.0",
+    "electron": "^42.8.0",
     "typescript": "^5.8.0"
   }
 }
