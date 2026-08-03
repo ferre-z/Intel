@@ -133,7 +133,9 @@ export function openStore(dbPath: string) {
     },
     crawlCache: {
       get: (url: string): string | undefined => {
-        const r = q("SELECT html FROM crawl_cache WHERE url = ?").get(url) as any;
+        const r = q("SELECT html FROM crawl_cache WHERE url = ?").get(url) as
+          | { html: string }
+          | undefined;
         return r?.html;
       },
       set: (url: string, html: string) =>
