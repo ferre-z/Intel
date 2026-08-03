@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Intel News
+Comment=Live news platform
+Exec=intel-news
+Icon=intel-news
+Terminal=false
+Type=Application
+Categories=News;Network;

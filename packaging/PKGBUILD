@@ -1,0 +1,18 @@
+# Maintainer: Intel News <dev@intel-news.local>
+pkgname=intel-news
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Live news platform: RSS pipeline, briefs, 3D globe"
+arch=('x86_64')
+url="https://localhost/dev/intel-news"
+license=('MIT')
+depends=('electron' 'nodejs>=22.19' 'docker' 'docker-compose')
+source=("$pkgname-$pkgver.tar.gz")
+md5sums=('SKIP')
+
+package() {
+  install -d "$pkgdir/usr/lib/intel-news" "$pkgdir/usr/bin"
+  cp -r "$srcdir"/dist/* "$pkgdir/usr/lib/intel-news/"
+  install -Dm755 packaging/intel-news.sh "$pkgdir/usr/bin/intel-news"
+  install -Dm644 packaging/intel-news.desktop "$pkgdir/usr/share/applications/intel-news.desktop"
+}
