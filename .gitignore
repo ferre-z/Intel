@@ -3,3 +3,5 @@ dist/
 *.db
 *.db-journal
 data/
+# agent runtime scratch
+.omo/run-continuation/
