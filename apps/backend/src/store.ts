@@ -77,10 +77,14 @@ export function openStore(dbPath: string) {
         q("SELECT * FROM articles WHERE fetchedAt >= ?").all(ts) as Article[],
       getById: (id: string): Article | undefined =>
         q("SELECT * FROM articles WHERE id = ?").get(id) as Article | undefined,
+      getByUrl: (url: string): Article | undefined =>
+        q("SELECT * FROM articles WHERE url = ?").get(url) as Article | undefined,
       bySourceId: (sourceId: string): Article[] =>
         q("SELECT * FROM articles WHERE sourceId = ?").all(sourceId) as Article[],
       updateContent: (id: string, content: string) =>
         q("UPDATE articles SET content = ? WHERE id = ?").run(content, id),
+      setSector: (id: string, sector: string) =>
+        q("UPDATE articles SET sector = ? WHERE id = ?").run(sector, id),
     },
     entities: {
       upsertForArticle: (articleId: string, entities: string[]) => {
@@ -104,6 +108,12 @@ export function openStore(dbPath: string) {
         q("INSERT OR IGNORE INTO cluster_articles VALUES (?,?)").run(clusterId, articleId),
       articlesOf: (clusterId: string): string[] =>
         q("SELECT articleId FROM cluster_articles WHERE clusterId = ?").all(clusterId).map((r: any) => r.articleId),
+      listBySector: (sector?: string): Cluster[] => {
+        const rows = sector
+          ? q("SELECT * FROM clusters WHERE sector = ? ORDER BY rank DESC, createdAt DESC").all(sector)
+          : q("SELECT * FROM clusters ORDER BY rank DESC, createdAt DESC").all();
+        return rows as Cluster[];
+      },
     },
     briefs: {
       upsert: (b: Brief) =>
