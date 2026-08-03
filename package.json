@@ -1,0 +1,11 @@
+{
+  "name": "intel-news-platform",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "build": "npm run build -w apps/backend && npm run build -w apps/electron",
+    "typecheck": "tsc --noEmit -p tsconfig.base.json"
+  },
+  "engines": { "node": ">=22.19" }
+}
