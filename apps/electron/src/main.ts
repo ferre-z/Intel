@@ -57,7 +57,7 @@ if (!gotLock) {
       width: 1600,
       height: 1000,
       webPreferences: {
-        preload: join(import.meta.dirname, "preload.js"),
+        preload: join(import.meta.dirname, "preload.cjs"),
         contextIsolation: true,
         nodeIntegration: false,
       },
