@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Intel News</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header id="topbar">
+    <span id="status-dot" class="yellow"></span>
+    <h1>Intel News</h1>
+  </header>
+  <main id="layout">
+    <aside id="chat-panel">
+      <div id="chat-messages"></div>
+      <form id="chat-form"><input id="chat-input" placeholder="Ask the agent..." /><button type="submit">Send</button></form>
+    </aside>
+    <section id="globe-panel"><canvas id="globe-canvas"></canvas></section>
+    <aside id="feed-panel">
+      <nav id="tabs">
+        <button data-tab="feed" class="active">Feed</button>
+        <button data-tab="briefs">Briefs</button>
+        <button data-tab="notifications">Notifications</button>
+      </nav>
+      <div id="tab-feed" class="tab active"></div>
+      <div id="tab-briefs" class="tab"></div>
+      <div id="tab-notifications" class="tab"></div>
+    </aside>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

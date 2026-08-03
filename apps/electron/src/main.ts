@@ -61,7 +61,7 @@ if (!gotLock) {
         nodeIntegration: false,
       },
     });
-    win.loadFile(join(import.meta.dirname, "..", "renderer", "index.html"));
+    win.loadFile(join(import.meta.dirname, "..", "dist", "renderer", "index.html"));
     win.on("closed", () => app.quit());
     ipcMain.handle("api:get", async (_e, path: string) => {
       const r = await fetch(`${backendBaseUrl(PORT)}${path}`);

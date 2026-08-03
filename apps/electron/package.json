@@ -4,7 +4,7 @@
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node --input-type=module -e \"import('node:fs').then(fs => { fs.cpSync('renderer/index.html', 'dist/renderer/index.html'); fs.cpSync('renderer/styles.css', 'dist/renderer/styles.css'); })\"",
     "start": "electron dist/main.js"
   },
   "dependencies": {
