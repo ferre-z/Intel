@@ -13,6 +13,8 @@ import { startIpc, type IpcHandlers } from "./ipc.js";
 import { writeBriefs } from "./brief-writer.js";
 import { addSourceTool, validateSourceParams, type SourceParams } from "./chat-agent.js";
 import { createBriefAgent, createChatAgentInstance } from "./agent.js";
+import { enrichArticles } from "./crawler.js";
+import { discoverSources } from "./searxng.js";
 import type { Source } from "./store.js";
 
 const configDir = process.env.INTEL_CONFIG_DIR ?? join(homedir(), "intel-news", "config");
@@ -39,6 +41,7 @@ const pipeline = createPipeline({
   agentPrompt,
   minCycleMinutes: config.freshnessMinutes.min,
   onError: (e) => console.error("[pipeline]", e),
+  enrich: (articles) => enrichArticles(articles, store),
 });
 
 const scheduler = createScheduler((s: Source) => pipeline.runSourceCycle(s).then(() => undefined), (e) => console.error("[scheduler]", e));
@@ -64,6 +67,7 @@ const addSource = async (body: unknown): Promise<{ ok: boolean; output: string }
 };
 
 async function chatReply(message: string): Promise<string> {
+  store.chat.insertMessage({ id: `c-u-${Date.now()}`, role: "user", content: message, createdAt: Date.now() });
   const m = /^add\s+source\s+(.+?)\s+(https?:\/\/\S+)(?:\s+(.+))?$/i.exec(message.trim());
   if (m) {
     const name = (m[1] ?? "").trim();
@@ -74,13 +78,16 @@ async function chatReply(message: string): Promise<string> {
     upsertSource(v.value);
     return `added source ${v.value.name} (${v.value.url}) in sector ${v.value.sector}`;
   }
+  let reply: string;
   try {
-    const { reply } = await chatAgent.ask(message);
-    return reply || "no reply from model";
+    const r = await chatAgent.ask(message);
+    reply = r.reply || "no reply from model";
   } catch (e) {
     console.error("[chat] agent failed, falling back:", e);
-    return "I can add RSS/Atom news sources. Try: add source <name> <url> [sector]";
+    reply = "I can add RSS/Atom news sources. Try: add source <name> <url> [sector]";
   }
+  store.chat.insertMessage({ id: `c-a-${Date.now()}`, role: "assistant", content: reply, createdAt: Date.now() });
+  return reply;
 }
 
 const handlers: IpcHandlers = {
@@ -113,6 +120,15 @@ if (process.env.INTEL_E2E === "1") {
   docker.up().then(() => console.log("[docker] containers up")).catch((e) => console.error("[docker] failed to start:", e));
 }
 scheduler.start(store.sources.list());
+
+async function discoverNew() {
+  await discoverSources(config.sectors, async (s, sector) => {
+    if (store.sources.list().some((x) => x.url === s.url)) return;
+    upsertSource({ name: s.host, url: s.url, sector });
+  }).catch((e) => console.error("[discovery]", e));
+  scheduler.reschedule(store.sources.list());
+}
+if (process.env.INTEL_E2E !== "1") setTimeout(discoverNew, 60_000);
 
 let shuttingDown = false;
 async function shutdown() {

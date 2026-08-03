@@ -19,6 +19,8 @@ export interface PipelineDeps {
   agentPrompt: AgentPrompt;
   minCycleMinutes: number;
   onError: (e: unknown) => void;
+  /** Optional crawl4ai enrichment for freshly inserted articles. */
+  enrich?: (articles: Article[]) => Promise<void>;
 }
 
 export interface Pipeline {
@@ -63,6 +65,7 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
         fresh.push(a);
       }
       if (inserted > 0) {
+        if (deps.enrich) await deps.enrich(fresh);
         const windowStart = now - deps.config.briefWindowHours * 3600_000;
         const recent = deps.store.articles.recentSince(windowStart);
         const toClassify = recent.filter((a) => !a.sector);
@@ -70,6 +73,8 @@ export function createPipeline(deps: PipelineDeps): Pipeline {
           const map = await deps.classify(toClassify.map((a) => ({ id: a.id, title: a.title, summary: a.summary })));
           for (const [id, sector] of map) deps.store.articles.setSector(id, sector);
         }
+        const cutoff = now - deps.config.briefWindowHours * 3600_000;
+        deps.store.clusters.pruneBefore(cutoff);
         const clusters = clusterArticles(recent, (id) => deps.store.entities.forArticle(id), now);
         const withSector: ClusterWithArticles[] = [];
         for (const c of clusters) {

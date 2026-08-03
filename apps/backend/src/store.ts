@@ -114,6 +114,10 @@ export function openStore(dbPath: string) {
           : q("SELECT * FROM clusters ORDER BY rank DESC, createdAt DESC").all();
         return rows as Cluster[];
       },
+      pruneBefore: (ts: number) => {
+        q("DELETE FROM cluster_articles WHERE clusterId IN (SELECT id FROM clusters WHERE createdAt < ?)").run(ts);
+        q("DELETE FROM clusters WHERE createdAt < ?").run(ts);
+      },
     },
     briefs: {
       upsert: (b: Brief) =>
