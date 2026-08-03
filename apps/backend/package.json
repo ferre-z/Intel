@@ -10,15 +10,16 @@
     "test": "node --test dist-test/**/*.test.js"
   },
   "dependencies": {
+    "@earendil-works/pi-agent-core": "0.83.0",
+    "@earendil-works/pi-ai": "0.83.0",
     "better-sqlite3": "^11.10.0",
     "fast-xml-parser": "^5.2.0",
-    "node-cron": "^4.2.1",
-    "@earendil-works/pi-agent-core": "0.83.0",
-    "@earendil-works/pi-ai": "0.83.0"
+    "node-cron": "^4.2.1"
   },
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.13",
     "@types/node": "^22.14.0",
+    "tsx": "^4.23.5",
     "typescript": "^5.8.0"
   }
 }
