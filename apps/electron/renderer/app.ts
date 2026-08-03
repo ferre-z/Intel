@@ -27,6 +27,7 @@ declare global {
 }
 
 import { statusFromHealth, tabId, type TabName } from "../src/renderer-helpers.js";
+import { initGlobe } from "./globe.js";
 
 async function refreshStatus(): Promise<void> {
   const dot = document.getElementById("status-dot");
@@ -110,8 +111,62 @@ window.api.on("backend-crashed", () => {
   if (dot) dot.className = "red";
 });
 
+interface SourceRow {
+  id?: string;
+  name?: string;
+  hqLat?: number;
+  hqLon?: number;
+}
+
+function initGlobePanel(): void {
+  const canvas = document.getElementById("globe-canvas") as HTMLCanvasElement | null;
+  if (!canvas) return;
+  const overlay = document.createElement("div");
+  overlay.id = "pin-overlay";
+  overlay.style.cssText =
+    "position:absolute;top:8px;left:8px;background:#111;border:1px solid #333;border-radius:6px;padding:8px;max-width:280px;font-size:12px;display:none;z-index:10;";
+  canvas.parentElement?.appendChild(overlay);
+  const globe = initGlobe(canvas, async (pin) => {
+    const res = (await window.api.get(`/articles?sourceId=${encodeURIComponent(pin.id)}`).catch(() => null)) as
+      | ApiResponse
+      | null;
+    const arts = (res?.data as { title?: string; url?: string }[] | undefined) ?? [];
+    overlay.innerHTML = `<b>${escapeHtml(pin.title)}</b>${arts
+      .slice(0, 8)
+      .map((a) => `<div><a href="#" data-url="${escapeHtml(a.url ?? "")}">${escapeHtml(a.title ?? "")}</a></div>`)
+      .join("")}`;
+    overlay.style.display = "block";
+    overlay.querySelectorAll("a[data-url]").forEach((a) =>
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        const url = a.getAttribute("data-url");
+        if (url) window.open(url, "_blank");
+      }),
+    );
+  });
+
+  async function refreshGlobe(): Promise<void> {
+    const sres = await window.api.get("/sources").catch(() => null);
+    const sources = (sres?.data as SourceRow[] | undefined) ?? [];
+    const pins = sources
+      .filter((s) => typeof s.hqLat === "number" && typeof s.hqLon === "number")
+      .map((s) => ({
+        id: s.id ?? "",
+        lat: s.hqLat ?? 0,
+        lon: s.hqLon ?? 0,
+        rank: 1,
+        title: s.name ?? "",
+      }));
+    globe.update(pins);
+  }
+
+  setInterval(refreshGlobe, 30000);
+  void refreshGlobe();
+}
+
 bindTabs();
 bindChat();
+initGlobePanel();
 setInterval(refreshStatus, 5000);
 setInterval(refreshFeed, 10000);
 void refreshStatus();

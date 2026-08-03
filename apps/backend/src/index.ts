@@ -63,7 +63,11 @@ const handlers: IpcHandlers = {
     const res = await tool.execute("1", body as unknown as SourceParams);
     return { ok: res.success, output: res.output };
   },
-  articles: async (q) => store.articles.recentSince(Number(q.get("since") ?? 0)),
+  articles: async (q) => {
+    const sourceId = q.get("sourceId");
+    if (sourceId) return store.articles.bySourceId(sourceId);
+    return store.articles.recentSince(Number(q.get("since") ?? 0));
+  },
   clusters: async (q) => store.clusters.listBySector(q.get("sector") ?? undefined),
   briefs: async (q) => store.briefs.list(q.get("sector") ?? undefined),
   feed: async () => ({ articles: store.articles.recentSince(Date.now() - 24 * 3600_000), clusters: store.clusters.listBySector(undefined) }),
