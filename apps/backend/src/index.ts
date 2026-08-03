@@ -11,6 +11,7 @@ import { createPipeline } from "./pipeline.js";
 import { startIpc, type IpcHandlers } from "./ipc.js";
 import { writeBriefs } from "./brief-writer.js";
 import { addSourceTool, validateSourceParams, type SourceParams } from "./chat-agent.js";
+import { createBriefAgent, createChatAgentInstance } from "./agent.js";
 import type { Source } from "./store.js";
 
 const configDir = process.env.INTEL_CONFIG_DIR ?? join(homedir(), "intel-news", "config");
@@ -24,10 +25,9 @@ if (store.sources.list().length === 0) {
 const docker = new DockerManager(join(import.meta.dirname, "..", "docker"), config.dataRoot);
 const llm = makeChat(config.llm, process.env.NVIDIA_API_KEY ?? "");
 const chatJson = <T>(messages: Parameters<typeof llm.chatCompleteJson<T>>[0]) => llm.chatCompleteJson<T>(messages);
-const agentPrompt = async (system: string, user: string) => {
-  const text = await llm.chatComplete([{ role: "system", content: system }, { role: "user", content: user }]);
-  return text;
-};
+const briefAgent = createBriefAgent(config.llm, process.env.NVIDIA_API_KEY ?? "", llm.chatComplete);
+const chatAgent = createChatAgentInstance(config.llm, process.env.NVIDIA_API_KEY ?? "", llm.chatComplete);
+const agentPrompt = (system: string, user: string) => briefAgent.prompt(system, user);
 
 const pipeline = createPipeline({
   store,
@@ -72,7 +72,13 @@ async function chatReply(message: string): Promise<string> {
     upsertSource(v.value);
     return `added source ${v.value.name} (${v.value.url}) in sector ${v.value.sector}`;
   }
-  return "I can add RSS/Atom news sources. Try: add source <name> <url> [sector]";
+  try {
+    const { reply } = await chatAgent.ask(message);
+    return reply || "no reply from model";
+  } catch (e) {
+    console.error("[chat] agent failed, falling back:", e);
+    return "I can add RSS/Atom news sources. Try: add source <name> <url> [sector]";
+  }
 }
 
 const handlers: IpcHandlers = {
