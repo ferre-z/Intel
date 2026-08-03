@@ -75,6 +75,12 @@ export function openStore(dbPath: string) {
         ).run({ ...a, sector: a.sector ?? null }),
       recentSince: (ts: number): Article[] =>
         q("SELECT * FROM articles WHERE fetchedAt >= ?").all(ts) as Article[],
+      getById: (id: string): Article | undefined =>
+        q("SELECT * FROM articles WHERE id = ?").get(id) as Article | undefined,
+      bySourceId: (sourceId: string): Article[] =>
+        q("SELECT * FROM articles WHERE sourceId = ?").all(sourceId) as Article[],
+      updateContent: (id: string, content: string) =>
+        q("UPDATE articles SET content = ? WHERE id = ?").run(content, id),
     },
     entities: {
       upsertForArticle: (articleId: string, entities: string[]) => {
