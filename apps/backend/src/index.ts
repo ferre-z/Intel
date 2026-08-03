@@ -10,7 +10,7 @@ import { createScheduler } from "./scheduler.js";
 import { createPipeline } from "./pipeline.js";
 import { startIpc, type IpcHandlers } from "./ipc.js";
 import { writeBriefs } from "./brief-writer.js";
-import { addSourceTool, type SourceParams } from "./chat-agent.js";
+import { addSourceTool, validateSourceParams, type SourceParams } from "./chat-agent.js";
 import type { Source } from "./store.js";
 
 const configDir = process.env.INTEL_CONFIG_DIR ?? join(homedir(), "intel-news", "config");
@@ -55,14 +55,30 @@ const upsertSource = (s: SourceParams) => {
   scheduler.reschedule(store.sources.list());
 };
 
+const addSource = async (body: unknown): Promise<{ ok: boolean; output: string }> => {
+  const tool = addSourceTool({ upsert: upsertSource, reschedule: () => scheduler.reschedule(store.sources.list()) });
+  const res = await tool.execute("1", body as unknown as SourceParams);
+  return { ok: res.success, output: res.output };
+};
+
+async function chatReply(message: string): Promise<string> {
+  const m = /^add\s+source\s+(.+?)\s+(https?:\/\/\S+)(?:\s+(.+))?$/i.exec(message.trim());
+  if (m) {
+    const name = (m[1] ?? "").trim();
+    const url = (m[2] ?? "").trim();
+    const sector = (m[3] ?? "").trim();
+    const v = validateSourceParams({ name, url, sector: sector || undefined });
+    if (!v.ok) return `could not add source: ${v.error}`;
+    upsertSource(v.value);
+    return `added source ${v.value.name} (${v.value.url}) in sector ${v.value.sector}`;
+  }
+  return "I can add RSS/Atom news sources. Try: add source <name> <url> [sector]";
+}
+
 const handlers: IpcHandlers = {
   health: async () => ({ docker: await docker.status() }),
   sources: async () => store.sources.list(),
-  addSource: async (body) => {
-    const tool = addSourceTool({ upsert: upsertSource, reschedule: () => scheduler.reschedule(store.sources.list()) });
-    const res = await tool.execute("1", body as unknown as SourceParams);
-    return { ok: res.success, output: res.output };
-  },
+  addSource: async (body) => addSource(body),
   articles: async (q) => {
     const sourceId = q.get("sourceId");
     if (sourceId) return store.articles.bySourceId(sourceId);
@@ -71,12 +87,12 @@ const handlers: IpcHandlers = {
   clusters: async (q) => store.clusters.listBySector(q.get("sector") ?? undefined),
   briefs: async (q) => store.briefs.list(q.get("sector") ?? undefined),
   feed: async () => ({ articles: store.articles.recentSince(Date.now() - 24 * 3600_000), clusters: store.clusters.listBySector(undefined) }),
-  chat: async (body) => `[v1 stub] received: ${(body as { message?: string }).message ?? ""}`,
+  chat: async (body) => ({ reply: await chatReply((body as { message?: string }).message ?? "") }),
   status: async () => {
     const sources = store.sources.list();
     const enabled = sources.filter((s) => s.enabled).length;
     const recent = store.articles.recentSince(Date.now() - 24 * 3600_000).length;
-    return { enabledSources: enabled, totalSources: sources.length, articles24h: recent };
+    return { enabledSources: enabled, totalSources: sources.length, articles24h: recent, fetchLog: store.fetchLog.list(20) };
   },
 };
 

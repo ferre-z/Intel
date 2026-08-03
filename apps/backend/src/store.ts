@@ -142,6 +142,10 @@ export function openStore(dbPath: string) {
     fetchLog: {
       record: (sourceId: string, ok: boolean) =>
         q("INSERT INTO fetch_log (sourceId, ok, at) VALUES (?,?,?)").run(sourceId, ok ? 1 : 0, Date.now()),
+      list: (limit = 20): { sourceId: string; ok: boolean; at: number }[] =>
+        q("SELECT * FROM fetch_log ORDER BY id DESC LIMIT ?")
+          .all(limit)
+          .map((r: any) => ({ sourceId: r.sourceId, ok: !!r.ok, at: r.at })),
     },
   };
 }

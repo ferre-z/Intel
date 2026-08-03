@@ -28,6 +28,7 @@ declare global {
 
 import { statusFromHealth, tabId, type TabName } from "../src/renderer-helpers.js";
 import { initGlobe } from "./globe.js";
+import { statusText, type FetchLogRow } from "../src/notifications-helpers.js";
 
 async function refreshStatus(): Promise<void> {
   const dot = document.getElementById("status-dot");
@@ -76,17 +77,75 @@ function bindTabs(): void {
       const name = b.getAttribute("data-tab") as TabName | null;
       if (name) document.getElementById(tabId(name))?.classList.add("active");
       if (name === "briefs") refreshBriefs();
+      if (name === "notifications") refreshNotifications();
     });
   });
+}
+
+interface BriefRow {
+  sector?: string;
+  content?: string;
+  createdAt?: number;
+}
+interface StatusRow {
+  fetchLog?: FetchLogRow[];
+}
+interface SourceMapRow {
+  id?: string;
+  name?: string;
 }
 
 async function refreshBriefs(): Promise<void> {
   const el = document.getElementById("tab-briefs");
   const res = (await window.api.get("/briefs").catch(() => null)) as ApiResponse | null;
   if (!el) return;
-  el.innerHTML = res?.ok
-    ? `<pre style="white-space:pre-wrap">${escapeHtml(String(res.data ?? "no briefs yet"))}</pre>`
-    : `<p class="empty">No briefs yet.</p>`;
+  if (!res?.ok) {
+    el.innerHTML = `<p class="empty">No briefs yet.</p>`;
+    return;
+  }
+  const briefs = (res.data as BriefRow[] | undefined) ?? [];
+  if (briefs.length === 0) {
+    el.innerHTML = `<p class="empty">No briefs yet.</p>`;
+    return;
+  }
+  el.innerHTML = briefs
+    .map(
+      (b) =>
+        `<details class="brief"><summary><b>${escapeHtml(b.sector ?? "All sectors")}</b> · ${new Date(b.createdAt ?? 0).toLocaleString()}</summary>` +
+        `<pre style="white-space:pre-wrap">${escapeHtml(b.content ?? "")}</pre></details>`,
+    )
+    .join("");
+}
+
+async function refreshNotifications(): Promise<void> {
+  const el = document.getElementById("tab-notifications");
+  if (!el) return;
+  const [statusRes, sourcesRes, clustersRes] = await Promise.all([
+    window.api.get("/status").catch(() => null),
+    window.api.get("/sources").catch(() => null),
+    window.api.get("/clusters").catch(() => null),
+  ]);
+  const names = new Map((((sourcesRes as ApiResponse | null)?.data as SourceMapRow[] | undefined) ?? []).map((s) => [s.id ?? "", s.name ?? ""]));
+  const log = ((((statusRes as ApiResponse | null)?.data as StatusRow | undefined) ?? {}).fetchLog ?? []) as FetchLogRow[];
+  const clusters = (((clustersRes as ApiResponse | null)?.data as ClusterView[] | undefined) ?? []) as ClusterView[];
+  const important = clusters.filter((c) => (c.rank ?? 0) >= 3);
+  const logRow = (r: FetchLogRow) =>
+    `<div class="story"><span class="meta">${statusText(r, names)}</span></div>`;
+  const failHtml = log
+    .filter((r) => !r.ok)
+    .slice(0, 20)
+    .map(logRow)
+    .join("");
+  const impHtml = important
+    .map((c) => {
+      return `<div class="story"><h3>${escapeHtml(c.title ?? "Untitled")}</h3><div class="meta">${escapeHtml(c.sector ?? "unclassified")} · ${c.rank ?? 0} sources · important</div></div>`;
+    })
+    .join("");
+  el.innerHTML =
+    `<h3>Important</h3>` +
+    (impHtml || `<p class="empty">No important clusters yet.</p>`) +
+    `<h3>Recent failures</h3>` +
+    (failHtml || `<p class="empty">No fetch failures.</p>`);
 }
 
 function bindChat(): void {
@@ -169,5 +228,6 @@ bindChat();
 initGlobePanel();
 setInterval(refreshStatus, 5000);
 setInterval(refreshFeed, 10000);
+setInterval(refreshNotifications, 15000);
 void refreshStatus();
 void refreshFeed();
