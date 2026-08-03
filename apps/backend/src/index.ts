@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { homedir } from "node:os";
+import { mkdirSync } from "node:fs";
 import { loadConfig } from "./config.js";
 import { openStore } from "./store.js";
 import { seedSources } from "./sources.js";
@@ -16,6 +17,7 @@ import type { Source } from "./store.js";
 
 const configDir = process.env.INTEL_CONFIG_DIR ?? join(homedir(), "intel-news", "config");
 const config = loadConfig(configDir);
+mkdirSync(config.dataRoot, { recursive: true });
 const store = openStore(join(config.dataRoot, "intel.db"));
 
 if (store.sources.list().length === 0) {
