@@ -4,7 +4,7 @@
   "type": "module",
   "main": "dist/main.js",
   "scripts": {
-    "build": "tsc -p tsconfig.json && node --input-type=module -e \"import('node:fs').then(fs => { fs.cpSync('renderer/index.html', 'dist/renderer/index.html'); fs.cpSync('renderer/styles.css', 'dist/renderer/styles.css'); })\"",
+    "build": "tsc -p tsconfig.json && node scripts/build-renderer.mjs && node --input-type=module -e \"import('node:fs').then(fs => { fs.cpSync('renderer/index.html', 'dist/renderer/index.html'); fs.cpSync('renderer/styles.css', 'dist/renderer/styles.css'); })\"",
     "start": "electron dist/main.js"
   },
   "dependencies": {
@@ -14,6 +14,7 @@
     "@types/node": "^22.14.0",
     "@types/three": "^0.170.0",
     "electron": "^42.8.0",
+    "esbuild": "^0.28.1",
     "typescript": "^5.8.0"
   }
 }
