@@ -24,7 +24,7 @@ if (store.sources.list().length === 0) {
   for (const s of seedSources()) store.sources.upsert(s);
 }
 
-const docker = new DockerManager(join(import.meta.dirname, "..", "docker"), config.dataRoot);
+const docker = new DockerManager(join(config.dataRoot, "docker"), config.dataRoot);
 const llm = makeChat(config.llm, process.env.NVIDIA_API_KEY ?? "");
 const chatJson = <T>(messages: Parameters<typeof llm.chatCompleteJson<T>>[0]) => llm.chatCompleteJson<T>(messages);
 const briefAgent = createBriefAgent(config.llm, process.env.NVIDIA_API_KEY ?? "", llm.chatComplete);

@@ -10,9 +10,22 @@ depends=('electron' 'nodejs>=22.19' 'docker' 'docker-compose')
 source=("$pkgname-$pkgver.tar.gz")
 md5sums=('SKIP')
 
+build() {
+  # Install backend production deps against the build host's system Node so the
+  # better-sqlite3 native binary matches the runtime Node ABI.
+  npm ci --omit=dev --prefix "$srcdir/apps/backend"
+}
+
 package() {
-  install -d "$pkgdir/usr/lib/intel-news" "$pkgdir/usr/bin"
+  # Electron app
+  install -d "$pkgdir/usr/lib/intel-news"
   cp -r "$srcdir"/dist/* "$pkgdir/usr/lib/intel-news/"
+  # Backend + its node_modules (runs on system node, not Electron's)
+  cp -r "$srcdir/apps/backend/dist" "$pkgdir/usr/lib/intel-news/backend/dist"
+  cp -r "$srcdir/apps/backend/node_modules" "$pkgdir/usr/lib/intel-news/backend/node_modules"
+  # Shipped compose template (Dockerfile only; compose.yaml is generated per-run)
+  install -Dm644 "$srcdir/apps/backend/docker/crawl4ai/Dockerfile" \
+    "$pkgdir/usr/lib/intel-news/backend/docker/crawl4ai/Dockerfile"
   install -Dm755 packaging/intel-news.sh "$pkgdir/usr/bin/intel-news"
   install -Dm644 packaging/intel-news.desktop "$pkgdir/usr/share/applications/intel-news.desktop"
 }

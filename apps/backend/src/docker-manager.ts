@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const SEARXNG_URL = "http://127.0.0.1:8888";
@@ -43,9 +43,13 @@ export class DockerManager {
     try { await exec("docker", ["info"], { timeout: 5000 }); return true; } catch { return false; }
   }
   async up(): Promise<void> {
-    if (!existsSync(join(this.composeDir, "compose.yaml"))) {
-      mkdirSync(this.composeDir, { recursive: true });
-      writeFileSync(join(this.composeDir, "compose.yaml"), composeFile(this.dataRoot));
+    mkdirSync(this.composeDir, { recursive: true });
+    writeFileSync(join(this.composeDir, "compose.yaml"), composeFile(this.dataRoot));
+    const crawlTpl = join(import.meta.dirname, "..", "docker", "crawl4ai", "Dockerfile");
+    const crawlDst = join(this.composeDir, "crawl4ai", "Dockerfile");
+    if (existsSync(crawlTpl) && !existsSync(crawlDst)) {
+      mkdirSync(join(this.composeDir, "crawl4ai"), { recursive: true });
+      copyFileSync(crawlTpl, crawlDst);
     }
     await exec("docker", this.composeArgs(["up", "-d", "--build"]), { timeout: 600000 });
     const deadline = Date.now() + 180000;

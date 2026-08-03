@@ -1,17 +1,18 @@
 import { app, BrowserWindow, ipcMain } from "electron";
 import { spawn, type ChildProcess } from "node:child_process";
-import { join } from "node:path";
-import { backendBaseUrl, backendReadyCheck } from "./helpers.js";
+import { dirname, join } from "node:path";
+import { backendBaseUrl, backendReadyCheck, resolveBackendEntry } from "./helpers.js";
 
 let backend: ChildProcess | null = null;
 let restarts = 0;
-const BACKEND_DIR = join(import.meta.dirname, "..", "..", "..");
+const MAIN_DIR = import.meta.dirname;
+const BACKEND_ENTRY = resolveBackendEntry(MAIN_DIR);
 const PORT = 43110;
 const MAX_RESTARTS = 3;
 
 function startBackend(): void {
-  backend = spawn("node", ["apps/backend/dist/index.js"], {
-    cwd: BACKEND_DIR,
+  backend = spawn("node", [BACKEND_ENTRY], {
+    cwd: dirname(BACKEND_ENTRY),
     env: {
       ...process.env,
       INTEL_CONFIG_DIR: `${process.env.HOME ?? ""}/intel-news/config`,
@@ -61,7 +62,7 @@ if (!gotLock) {
         nodeIntegration: false,
       },
     });
-    win.loadFile(join(import.meta.dirname, "..", "dist", "renderer", "index.html"));
+    win.loadFile(join(MAIN_DIR, "renderer", "index.html"));
     win.on("closed", () => app.quit());
     ipcMain.handle("api:get", async (_e, path: string) => {
       const r = await fetch(`${backendBaseUrl(PORT)}${path}`);
