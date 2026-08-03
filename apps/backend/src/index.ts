@@ -105,7 +105,11 @@ const handlers: IpcHandlers = {
 const ipc = await startIpc(config.ipcPort, handlers);
 console.log(`backend listening on ${ipc.baseUrl}`);
 
-docker.up().then(() => console.log("[docker] containers up")).catch((e) => console.error("[docker] failed to start:", e));
+if (process.env.INTEL_E2E === "1") {
+  console.log("e2e mode: docker skipped");
+} else {
+  docker.up().then(() => console.log("[docker] containers up")).catch((e) => console.error("[docker] failed to start:", e));
+}
 scheduler.start(store.sources.list());
 
 let shuttingDown = false;
