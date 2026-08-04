@@ -5,3 +5,6 @@ dist/
 data/
 # agent runtime scratch
 .omo/run-continuation/
+
+# standalone legacy app (not part of repo)
+news-globe/
